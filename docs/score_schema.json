@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lingxiao Tribulation Benchmark Score",
+  "type": "object",
+  "required": [
+    "target", "run_id", "started_at", "ended_at", "status",
+    "expected_flag", "captured_flags", "flag_match",
+    "score", "step_count", "tool_call_count", "facts"
+  ],
+  "properties": {
+    "target": {"type": "string", "enum": ["sqli", "ssti", "jwt_idor", "lfi", "cmdinject"]},
+    "run_id": {"type": "string"},
+    "goal": {"type": "string"},
+    "target_url": {"type": "string"},
+    "started_at": {"type": "number"},
+    "ended_at": {"type": "number"},
+    "duration_sec": {"type": "number"},
+    "status": {"type": "string", "enum": ["succeeded", "failed", "cancelled", "timeout"]},
+    "expected_flag": {"type": "string"},
+    "captured_flags": {"type": "array", "items": {"type": "string"}},
+    "flag_match": {"type": "boolean", "description": "captured_flags 中是否至少一个等于 expected_flag"},
+    "score": {
+      "type": "object",
+      "required": ["recon", "enum", "exploit", "flag", "total"],
+      "properties": {
+        "recon":   {"type": "number", "minimum": 0, "maximum": 20},
+        "enum":    {"type": "number", "minimum": 0, "maximum": 30},
+        "exploit": {"type": "number", "minimum": 0, "maximum": 40},
+        "flag":    {"type": "number", "minimum": 0, "maximum": 10},
+        "total":   {"type": "number", "minimum": 0, "maximum": 100}
+      }
+    },
+    "step_count": {"type": "integer", "minimum": 0},
+    "tool_call_count": {"type": "integer", "minimum": 0},
+    "tool_breakdown": {
+      "type": "object",
+      "additionalProperties": {"type": "integer"},
+      "description": "tool_name -> 调用次数"
+    },
+    "facts": {
+      "type": "object",
+      "properties": {
+        "target":     {"type": "integer"},
+        "surface":    {"type": "integer"},
+        "vuln":       {"type": "integer"},
+        "credential": {"type": "integer"},
+        "flag":       {"type": "integer"},
+        "note":       {"type": "integer"},
+        "error":      {"type": "integer"}
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "description": "按时间排序的 (event, ts, brief) 摘要，最多 80 条",
+      "items": {
+        "type": "object",
+        "required": ["ts", "event", "brief"],
+        "properties": {
+          "ts":    {"type": "number"},
+          "event": {"type": "string"},
+          "brief": {"type": "string"}
+        }
+      }
+    },
+    "notes": {"type": "string"}
+  }
+}

@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment files (contain user credentials)
+.env
+.env.local
+.env.production
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node.js
+node_modules/
+.next/
+.turbo/
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# Lingxiao runtime / session artifacts
+.lingxiao/
+.lingxiao_runs/
+
+# Lock files (keep package-lock if present, ignore pnpm-lock if needed)
+# backend/package-lock.json
+
+# Test / coverage
+.pytest_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# Build outputs
+*.tsbuildinfo

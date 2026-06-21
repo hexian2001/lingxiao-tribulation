@@ -1,0 +1,22 @@
+# deps
+node_modules
+.pnpm-store
+
+# next
+.next
+out
+
+# misc
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+
+# env
+.env
+.env.*.local
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*

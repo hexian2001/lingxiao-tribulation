@@ -42,6 +42,8 @@ class Settings(BaseSettings):
 
     # ---- Storage ----
     data_dir: Path = Path("./.lingxiao_runs")
+    db_path: Path = Path("./.lingxiao_runs/tribulation.db")
+    http_proxy: str = ""  # e.g. http://192.168.2.2:7890
 
     # ---- Planner ----
     planner_max_depth: int = 6

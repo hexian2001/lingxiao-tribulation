@@ -16,7 +16,11 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 
+from app.core.config import get_settings
+
 logger = logging.getLogger("lx.tools")
+
+_PROXY = get_settings().http_proxy or None
 
 
 @dataclass
@@ -88,6 +92,7 @@ class HttpTool(BaseTool):
             async with httpx.AsyncClient(
                 follow_redirects=kw.get("follow_redirects", True),
                 timeout=kw.get("timeout", 15),
+                proxy=_PROXY,
             ) as c:
                 r = await c.request(
                     method, url,

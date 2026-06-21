@@ -24,6 +24,7 @@ from app.core.schemas import (
     Step,
     StepStatus,
 )
+from app.core.storage import RunStorage
 from app.planner import EGATSPlanner
 from app.planner.dag import DAGOps
 
@@ -85,6 +86,7 @@ class RunSession:
             "record": self.record.model_dump(mode="json"),
             "plan": self.plan.model_dump(mode="json") if self.plan else None,
             "blackboard": self.bb.snapshot(),
+            "events": list(self._buffer),
         }
 
 
@@ -92,12 +94,46 @@ class RunEngine:
     def __init__(self) -> None:
         self.sessions: dict[str, RunSession] = {}
         self.settings = get_settings()
+        self.storage = RunStorage(self.settings.db_path)
+        self._restore_from_db()
+
+    def _restore_from_db(self) -> None:
+        """启动时从 SQLite 恢复所有历史 run 到内存。"""
+        rows = self.storage.load_all_runs()
+        for row in rows:
+            try:
+                rec = RunRecord(**row["record"])
+                sess = RunSession(rec)
+                # restore blackboard
+                bb_data = row.get("blackboard", {})
+                sess.bb.restore(
+                    facts=bb_data.get("facts", []),
+                    intents=bb_data.get("intents", []),
+                    superseded=bb_data.get("superseded", {}),
+                )
+                # restore plan
+                if row.get("plan"):
+                    sess.plan = PlanGraph(**row["plan"])
+                # restore events buffer
+                if row.get("events"):
+                    sess._buffer = row["events"][-500:]
+                self.sessions[rec.id] = sess
+            except Exception as e:  # noqa: BLE001
+                logger.warning("skip corrupt run restore: %s", e)
+
+    def _persist(self, sess: RunSession) -> None:
+        """把 session 快照写入 SQLite。"""
+        try:
+            self.storage.save_run(sess.snapshot())
+        except Exception as e:  # noqa: BLE001
+            logger.warning("persist failed for %s: %s", sess.record.id, e)
 
     # ---------- public ----------
     def create_run(self, *, goal: str, target: str) -> RunSession:
         rec = RunRecord(goal=goal, target=target)
         sess = RunSession(rec)
         self.sessions[rec.id] = sess
+        self._persist(sess)
         return sess
 
     def get(self, run_id: str) -> Optional[RunSession]:
@@ -120,6 +156,7 @@ class RunEngine:
         sess.record.status = RunStatus.cancelled
         sess.record.ended_at = time.time()
         await sess.emit("run.status", {"status": "cancelled"})
+        self._persist(sess)
         return True
 
     # ---------- core loop ----------
@@ -137,10 +174,12 @@ class RunEngine:
             rec.status = RunStatus.failed
             rec.ended_at = time.time()
             await sess.emit("run.finished", {"status": "failed", "error": str(e)})
+            self._persist(sess)
             return
         sess.plan = plan
         rec.plan_id = plan.id
         await sess.emit("plan.snapshot", plan.model_dump(mode="json"))
+        self._persist(sess)
 
         steps_run = 0
         max_steps = self.settings.planner_max_depth * 4  # safety cap
@@ -222,6 +261,7 @@ class RunEngine:
                 })
 
             steps_run += 1
+            self._persist(sess)
 
             if sess.bb.has_flag() and step.kind.value != "report":
                 await sess.emit("log", {"msg": "flag captured; jumping to report"})
@@ -248,6 +288,7 @@ class RunEngine:
             "flags": rec.flags,
             "score": rec.score,
         })
+        self._persist(sess)
 
 
 # ---------- scoring helper ----------

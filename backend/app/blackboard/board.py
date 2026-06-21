@@ -142,6 +142,19 @@ class Blackboard:
             "superseded": dict(self._superseded),
         }
 
+    def restore(self, facts: list[dict], intents: list[dict], superseded: dict[str, str]) -> None:
+        """从持久化快照恢复状态。"""
+        for f in facts:
+            fact = Fact(**f)
+            self._facts[fact.id] = fact
+            self._kind_index[fact.kind].add(fact.id)
+            for t in fact.tags:
+                self._tag_index[t].add(fact.id)
+        for i in intents:
+            intent = Intent(**i)
+            self._intents[intent.id] = intent
+        self._superseded = dict(superseded)
+
     # ---- convenience helpers ----
     async def add_simple_fact(
         self,

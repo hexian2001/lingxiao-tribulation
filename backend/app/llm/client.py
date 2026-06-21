@@ -37,7 +37,8 @@ class LLMClient:
         self.temperature = s.llm_temperature
         self.max_tokens = s.llm_max_tokens
         self.timeout = s.llm_timeout
-        self._client = httpx.AsyncClient(timeout=self.timeout)
+        self.proxy = s.http_proxy or None
+        self._client = httpx.AsyncClient(timeout=self.timeout, proxy=self.proxy)
 
     async def aclose(self) -> None:
         await self._client.aclose()
